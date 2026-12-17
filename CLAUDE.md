@@ -181,6 +181,9 @@
   SGF: js/sgf.js (write/read/download, main line only, no handicap or setup stones yet), upload box and download button in leaderboard-page.js.
 - Rated puzzles: rated-puzzles.html + js/rated-puzzles-page.js; js/puzzle-play.js (GoPuzzlePlay, also used by rush-page.js). supabase/24-puzzle-rating.sql:
   profiles.puzzle_rating/puzzle_games, puzzle_ratings, puzzle_attempts; puzzle_next, puzzle_finish. Puzzles are numbered by place in js/rush-puzzles.js, so add new ones at the END.
+- Expert puzzles: js/expert-puzzles.js (74, 13x13 and 19x19, 6-10 moves; each carries its whole answer tree, judged by GoPuzzleSolver.judge), made with
+  tools/expert-puzzles (README there). Pushed onto GO_PUZZLES after puzzles-data.js and solved puzzles are saved by place, so never add to puzzles-data.js
+  any more: add at the END of expert-puzzles.js. Rated numbers are 10000 + place (supabase/28-expert-puzzles.sql). Not loaded by puzzle-rush.html on purpose.
 - Alerts: supabase/25-push-alerts.sql (pg_net; push_settings [keys, no client access], push_devices; trigger daily_games_alert calls push_send, never stops a game).
   supabase/functions/send-alert/index.ts is pasted into the Supabase dashboard (Verify JWT off; Secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, ALERT_SECRET, from tools/make-push-keys.html). Changing it means pasting it again.
   js/push-alerts.js (button in the account window, GoPush.forgetDevice on logout), sw.js shows the alerts. No outside libraries. Free plan: 500,000 function runs a month.

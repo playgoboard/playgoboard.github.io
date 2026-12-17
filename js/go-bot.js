@@ -526,9 +526,15 @@
     return new Promise((resolve) => {
       const slice = () => {
         if (isCancelled()) return resolve({ ranked: [], winRate: 0 });
-        const end = Math.min(performance.now() + SLICE_MS, deadline);
-        do runIteration(search);
-        while (performance.now() < end);
+        try {
+          const end = Math.min(performance.now() + SLICE_MS, deadline);
+          do runIteration(search);
+          while (performance.now() < end);
+        } catch (error) {
+          // A problem inside a timer would otherwise leave the bot thinking forever.
+          console.warn("The search failed, using rules of thumb:", error);
+          return resolve({ ranked: rankByRulesOfThumb(rootBoard, rootColor, rootLast, 0), winRate: 0.5 });
+        }
         if (performance.now() < deadline) return setTimeout(slice, 0);
         resolve(rankStats([rootStats(search)]));
       };

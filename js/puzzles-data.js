@@ -196,6 +196,8 @@
     chase: ["The chase", "Black to play. Keep the marked stones running the wrong way and capture them in {n} moves."],
     "double-atari": ["Two threats at once", "Black to play. One move can threaten two things at once. Capture the marked stones in {n} moves."],
     quiet: ["Quiet move", "Black to play. A quiet move works better than atari here. Capture the marked stones in {n} moves."],
+    expert: ["Deep reading", "Black to play. Read far ahead and capture the marked stones in {n} moves."],
+    master: ["Super hard", "Black to play. Read far ahead and capture the marked stones in {n} moves."],
     sacrifice: ["Sacrifice", "Black to play. Give up a stone first, then capture the marked stones in {n} moves."],
   };
 
@@ -212,7 +214,7 @@
   // Today's puzzle: the same for everyone on the same day (UTC), from Intermediate and Advanced.
   window.GoDailyPuzzle = function () {
     const pool = [];
-    window.GO_PUZZLES.forEach((p, i) => { if (p.level !== "beginner") pool.push(i); });
+    window.GO_PUZZLES.forEach((p, i) => { if (p.level === "intermediate" || p.level === "advanced") pool.push(i); });
     if (!pool.length) return 0;
     const day = Math.floor(Date.now() / 86400000);
     return pool[(day * 7919 + 13) % pool.length];

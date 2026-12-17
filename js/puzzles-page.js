@@ -4,7 +4,7 @@
   const { BLACK, WHITE } = window.Go;
   const { FastBoard } = window.GoBot;
   const { renderBoard, COLUMN_LETTERS } = window.GoBoardView;
-  const { boardFromDiagram, moveWins, whiteReply } = window.GoPuzzleSolver;
+  const { boardFromDiagram, judge } = window.GoPuzzleSolver;
   const PUZZLES = window.GO_PUZZLES;
   const { t, sentences } = window.GoI18n;
   const SOLVED_KEY = "goboard-puzzles-solved";
@@ -25,6 +25,7 @@
 
   let index = 0;
   let board = null;      // FastBoard of the current position
+  let referee = null;    // knows which moves win (puzzle-solver.js)
   let targets = [];      // board indexes of the stones to capture
   let movesLeft = 0;
   let lastMove = null;
@@ -60,7 +61,7 @@
     });
   }
 
-  const LEVELS = [["beginner", "Beginner"], ["intermediate", "Intermediate"], ["advanced", "Advanced"]];
+  const LEVELS = [["beginner", "Beginner"], ["intermediate", "Intermediate"], ["advanced", "Advanced"], ["expert", "Expert"]];
   const daily = window.GoDailyPuzzle();
 
   // The puzzles in level sections; today's puzzle has a star.
@@ -73,12 +74,15 @@
       const title = window.GoPuzzleText(p).title + (i === daily ? ` · ${t("Today's puzzle")}` : "");
       return `<button class="${classes.join(" ")}" data-index="${i}" title="${title}">${solved.has(i) ? "✓" : i + 1}</button>`;
     };
-    $("puzzle-grid").innerHTML = LEVELS.map(([level, name]) => {
-      const chips = PUZZLES.map((p, i) => (p.level === level ? chip(p, i) : "")).join("");
-      if (!chips) return "";
-      const done = PUZZLES.filter((p, i) => p.level === level && solved.has(i)).length;
-      const total = PUZZLES.filter((p) => p.level === level).length;
-      return `<p class="label puzzle-level">${t(name)} <span>${done}/${total}</span></p><div class="puzzle-chips">${chips}</div>`;
+    const sections = LEVELS.flatMap(([level, name]) => {
+      const sizes = new Set(PUZZLES.filter((p) => p.level === level).map((p) => p.rows.length));
+      return [...sizes].map((size) => ({ name: t(name) + (size === 9 ? "" : ` ${size}×${size}`), has: (p) => p.level === level && p.rows.length === size }));
+    });
+    $("puzzle-grid").innerHTML = sections.map(({ name, has }) => {
+      const chips = PUZZLES.map((p, i) => (has(p) ? chip(p, i) : "")).join("");
+      const done = PUZZLES.filter((p, i) => has(p) && solved.has(i)).length;
+      const total = PUZZLES.filter(has).length;
+      return `<p class="label puzzle-level">${name} <span>${done}/${total}</span></p><div class="puzzle-chips">${chips}</div>`;
     }).join("");
     $("puzzle-progress").textContent = t("Solved {n} of {total}.", { n: solved.size, total: PUZZLES.length });
   }
@@ -94,6 +98,7 @@
     token++;
     board = boardFromDiagram(puzzle.rows);
     targets = puzzle.targets.map((c) => pointIndex(c, board.size));
+    referee = judge(puzzle, targets);
     movesLeft = puzzle.moves;
     lastMove = null;
     marks = [];
@@ -142,7 +147,7 @@
     draw();
     setTimeout(() => {
       if (myToken !== token) return;
-      const reply = whiteReply(board, targets, movesLeft);
+      const reply = referee.whiteReply(board, movesLeft);
       if (reply !== null) {
         board.play(reply, WHITE);
         lastMove = reply;
@@ -161,7 +166,7 @@
       return;
     }
     marks = [];
-    if (!moveWins(board, targets, point, movesLeft)) {
+    if (!referee.moveWins(board, point, movesLeft)) {
       showWrongMove(point);
       return;
     }

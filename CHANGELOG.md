@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.57.0
+- New Expert puzzles: 74 capture problems on 13x13 and 19x19, 6 to 10 moves deep, on the Puzzles page and (after supabase/28-expert-puzzles.sql) in Rated puzzles. Not in Puzzle Rush or Today's puzzle. Made with tools/expert-puzzles.
+
+## 0.56.1
+- Fix: a bot that never answers (seen with Tiger late in a 19x19 game) now gives up 20 seconds after its thinking time and plays a quick move instead of thinking forever. A failed search on the page also falls back to a quick move.
+- Resign works while a bot is thinking, so you can always leave a game.
+
 ## 0.56.0
 - Admins can restore or remove a player's daily streak (Admin page -> Players -> Change streak), with an option to set the best streak too. The player card shows the streak, best streak and last day played. supabase/27-admin-streak.sql.
 

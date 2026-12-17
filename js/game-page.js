@@ -199,7 +199,7 @@
     undoButton.disabled = online || botThinking || !game.canUndo();
     hintButton.disabled = online || game.phase !== "play" || isOpponentTurn() || hintThinking;
     passButton.disabled = game.phase !== "play" || isOpponentTurn() || (online && !linkOpen);
-    resignButton.disabled = game.phase !== "play" || isBotTurn() || (online && !linkOpen);
+    resignButton.disabled = game.phase !== "play" || (online && !linkOpen); // also while a bot thinks, so you're never stuck
     if (resignButton.disabled && !$("resign-ask").hidden) showResignAsk(false);
     $("btn-finish").disabled = $("btn-resume").disabled = online && !linkOpen;
     if (opponent === "bot" && botScoring.busy) $("btn-finish").disabled = true;
@@ -461,6 +461,10 @@
   }
 
   let botFailures = 0; // thinking that failed in a row; after 2 the bot passes instead of freezing
+  // A bot that still hasn't answered this long after its thinking time gives up and plays a quick
+  // move instead, so a stuck search can never freeze the game. Longer while Dragon's brain downloads.
+  const BOT_GIVE_UP_MS = 20000, BRAIN_DOWNLOAD_GIVE_UP_MS = 120000;
+  const QUICK_LEVEL = 3; // Fox: rules of thumb, answers right away
 
   function startBotIfItsTurn() {
     if (!isBotTurn() || botThinking) return;
@@ -469,7 +473,17 @@
     updatePanel();
     noteBrainDownload(botLevel);
 
-    Promise.resolve().then(() => chooseBotMove(game, botLevel, () => token !== botToken)).catch((error) => {
+    let gaveUp = false;
+    const level = BOT_LEVELS[botLevel - 1];
+    const giveUpAfter = (level.thinkMs || 0) + (level.neural && window.GoBot.brainLoading() ? BRAIN_DOWNLOAD_GIVE_UP_MS : BOT_GIVE_UP_MS);
+    const think = Promise.resolve().then(() => chooseBotMove(game, botLevel, () => token !== botToken || gaveUp));
+    const tooLong = new Promise((resolve) => { setTimeout(() => resolve("too long"), giveUpAfter); });
+    Promise.race([think, tooLong]).then((choice) => {
+      if (choice !== "too long" || token !== botToken) return choice;
+      console.warn(`${level.name} didn't answer in ${giveUpAfter} ms: playing a quick move instead`);
+      gaveUp = true; // also stops the stuck search's helpers
+      return chooseBotMove(game, QUICK_LEVEL, () => token !== botToken);
+    }).catch((error) => {
       console.warn("The bot couldn't think:", error);
       if (++botFailures <= 2) return { retry: true };
       return { pass: true };
@@ -972,7 +986,10 @@
     showResignAsk(false);
     if (resignButton.disabled) return; // the game changed meanwhile (it ended, or it's not your turn to act)
     if (opponent === "online") doOnline({ type: "resign", loser: humanColor });
-    else if (opponent === "bot") game.resign(humanColor);
+    else if (opponent === "bot") {
+      cancelBot();
+      game.resign(humanColor);
+    }
     else game.resign();
     refresh();
   });

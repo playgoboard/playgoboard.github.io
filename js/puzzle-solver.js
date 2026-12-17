@@ -155,5 +155,36 @@
     return new Reader(targets).bestWhiteReply(board, movesLeft);
   }
 
-  window.GoPuzzleSolver = { boardFromDiagram, moveWins, whiteReply, groupInfo };
+  // Judges one puzzle's moves: { moveWins(board, point, movesLeft), whiteReply(board, movesLeft) }.
+  // Expert puzzles are too deep to read on a phone, so they bring their whole answer with them
+  // (puzzle.tree, see expert-puzzles.js); the others are read on the spot.
+  function judge(puzzle, targets) {
+    if (!puzzle.tree) {
+      return {
+        moveWins: (board, point, movesLeft) => moveWins(board, targets, point, movesLeft),
+        whiteReply: (board, movesLeft) => whiteReply(board, targets, movesLeft),
+      };
+    }
+    const key = (board) => board.cells.join("");
+    const winning = new Map(), replies = new Map(); // position -> Black's winning moves / White's answer
+    (function walk(board, node) {
+      if (winning.has(key(board))) return;
+      winning.set(key(board), new Set(puzzle.tree[node].map(([move]) => move)));
+      for (const [move, reply, next] of puzzle.tree[node]) {
+        if (next === undefined) continue; // this move captures
+        const after = new FastBoard(board.size);
+        after.copyFrom(board);
+        after.play(move, BLACK);
+        replies.set(key(after), reply);
+        if (reply >= 0) after.play(reply, WHITE);
+        walk(after, next);
+      }
+    })(boardFromDiagram(puzzle.rows), 0);
+    return {
+      moveWins: (board, point) => board.isLegal(point, BLACK) && Boolean(winning.get(key(board))?.has(point)),
+      whiteReply: (board) => (replies.get(key(board)) >= 0 ? replies.get(key(board)) : null),
+    };
+  }
+
+  window.GoPuzzleSolver = { boardFromDiagram, moveWins, whiteReply, groupInfo, judge };
 })();

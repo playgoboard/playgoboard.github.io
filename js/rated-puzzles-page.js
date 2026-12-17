@@ -1,11 +1,13 @@
 // Rated puzzles (rated-puzzles.html): a puzzle rating that goes up and down, and each next puzzle is
 // picked near your rating by the database (supabase/24-puzzle-rating.sql). One try per puzzle: the
 // try starts when the puzzle is handed out, so reloading the page brings the same puzzle back.
-// The puzzles are Rush's (js/rush-puzzles.js); the database knows them by their place in that list.
+// The puzzles are Rush's (js/rush-puzzles.js), known to the database by their place in that list,
+// and the Expert ones (js/expert-puzzles.js), which are EXPERT_FROM + their place in their own list.
 (function () {
   const { t } = window.GoI18n;
   const $ = (id) => document.getElementById(id);
   const accounts = window.GoAccounts;
+  const EXPERT_FROM = 10000; // the same number as in supabase/28-expert-puzzles.sql
 
   let current = null;   // { index, puzzle } while it can be played
   let startedFor = null; // the account this page has started for
@@ -46,7 +48,7 @@
       showNote(t("You've played every rated puzzle. Amazing! More are coming."));
       return;
     }
-    const puzzle = window.GO_RUSH_PUZZLES[data.puzzle];
+    const puzzle = data.puzzle >= EXPERT_FROM ? window.GO_EXPERT_PUZZLES[data.puzzle - EXPERT_FROM] : window.GO_RUSH_PUZZLES[data.puzzle];
     if (!puzzle) { // the database knows newer puzzles than this copy of the page
       showNote(t("Please refresh the page to get the newest version of GoBoard"));
       return;

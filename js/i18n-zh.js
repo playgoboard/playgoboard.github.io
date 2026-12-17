@@ -55,6 +55,9 @@ window.GO_TEXT_ZH = {
   // ---- Languages ----
   "🔗 Share game": ["🔗 分享对局", "🔗 分享對局"],
   "Shared game": ["分享的对局", "分享的對局"],
+  "Deep reading": ["深度计算", "深度計算"],
+  "Super hard": ["超难", "超難"],
+  "Black to play. Read far ahead and capture the marked stones in {n} moves.": ["黑先。往后多算几步，在 {n} 步内吃掉标记的棋子。", "黑先。往後多算幾步，在 {n} 步內吃掉標記的棋子。"],
   "Alerts are blocked. You can allow them in your browser's settings for this site.": ["提醒被阻止了。你可以在浏览器的网站设置中允许。", "提醒被封鎖了。你可以在瀏覽器的網站設定中允許。"],
   "Alerts aren't ready yet. Please try again later.": ["提醒功能还没准备好，请稍后再试。", "提醒功能還沒準備好，請稍後再試。"],
   "Alerts are on for this device.": ["此设备的提醒已开启。", "此裝置的提醒已開啟。"],
